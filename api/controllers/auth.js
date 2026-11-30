@@ -1,6 +1,7 @@
 
 import prisma from "../config/db.js";
 import bcrypt from "bcryptjs";
+import jwt from "jsonwebtoken";
 
 // REGISTER
 export const register = async (req, res) => {
@@ -47,13 +48,60 @@ export const register = async (req, res) => {
 };
 
 
-// LOGIN (we will implement this later)
+// login
 export const login = async (req, res) => {
-  return res.status(501).json("Login is not implemented yet.");
+  try {
+    const { email, password } = req.body;
+    const user = await prisma.user.findUnique({
+      where: { email },
+    });
+
+
+    //check if user exists
+    if (!user) {
+      return res.status(404).json("Email not found!");
+    }
+  
+    // Compare the provided password with the hashed password in the database
+    const isPasswordCorrect = await bcrypt.compare(
+      password,
+      user.password
+    );
+
+    //check if the password is correct
+    if (!isPasswordCorrect) {
+      return res.status(400).json("Wrong password");
+    }
+
+    const token = jwt.sign(
+      { id: user.id },
+      process.env.JWT_SECRET,
+      { expiresIn: "1d" }
+    );
+
+    const { password: _password, ...userWithoutPassword } = user;
+
+    return res
+      .cookie("access_token", token, {
+        httpOnly: true,
+        sameSite: "lax",
+        secure: process.env.NODE_ENV === "production",
+      })
+      .status(200)
+      .json(userWithoutPassword);
+
+  } catch (err) {
+    console.error("Login error:", err);
+    return res.status(500).json("Login failed!");
+  }
 };
 
 
-// LOGOUT (we will implement this later)
+
+// LOGOUT 
 export const logout = (req, res) => {
-  return res.status(200).json("Logged out!");
+  res.clearCookie("access_token", {
+    sameSite: 'Lax',
+    secure: true,}).status(200).json('User has been logged out');
+
 };
