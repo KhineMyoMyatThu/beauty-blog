@@ -2,29 +2,20 @@ import express from "express";
 import dotenv from "dotenv";
 import prisma from "./config/db.js";
 import authRoutes from "./routes/auth.js";
-<<<<<<< HEAD
-=======
 import cookieParser from "cookie-parser";
 
->>>>>>> feature/post
 
 dotenv.config();
 
 const app = express();
-<<<<<<< HEAD
-=======
 app.use(cookieParser());
->>>>>>> feature/post
 
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
 
-<<<<<<< HEAD
-=======
 
 
->>>>>>> feature/post
 app.get("/test-db", async (req, res) => {
   try {
     const users = await prisma.user.findMany();
