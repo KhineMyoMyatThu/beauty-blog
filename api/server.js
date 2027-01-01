@@ -2,6 +2,8 @@ import express from "express";
 import dotenv from "dotenv";
 import prisma from "./config/db.js";
 import authRoutes from "./routes/auth.js";
+import postRoutes from "./routes/posts.js";
+import categoryRoutes from "./routes/categories.js";
 import cookieParser from "cookie-parser";
 
 
@@ -13,6 +15,7 @@ app.use(cookieParser());
 app.use(express.json());
 
 app.use("/api/auth", authRoutes);
+app.use("/api/posts", postRoutes);
 
 
 
