@@ -3,15 +3,35 @@ import prisma from "../config/db.js";
 import bcrypt from "bcryptjs";
 import jwt from 'jsonwebtoken';
 
+
 export const getPosts = async (req, res) => {
  try{
-        const getPosts = await prisma.post.findMany({
+        const search = typeof req.query.search === "string"
+            ? req.query.search.trim() //for removing whitespace from both ends of a string
+            : "";
+        const category = typeof req.query.category === "string"
+            ? req.query.category.trim()
+            : "";
+
+        const posts = await prisma.post.findMany({
+            where: {
+                ...(search && {
+                    OR: [
+                        { title: { contains: search } },
+                        { desc: { contains: search } },
+                    ],
+                }),
+                ...(category && {
+                    category: { is: { slug: category } },
+                }),
+
+            },
             include : {
                 category: true,
             }
         })
 
-        res.json(getPosts);
+        res.json(posts);
 
     }catch(error){
         res.status(500).json({ error: error.message });
