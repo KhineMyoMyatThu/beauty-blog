@@ -28,7 +28,8 @@ export const getPosts = async (req, res) => {
             },
             include : {
                 category: true,
-            }
+            },
+            orderBy: { date: "desc" },
         })
 
         res.json(posts);
@@ -73,8 +74,35 @@ export const getPost = async (req, res) => {
     }
 }
 
-export const addPost = (req, res) => {
-    res.json('from controller');
+export const addPost = async (req, res) => {
+    try {
+        const token = req.cookies.access_token;
+        if (!token) return res.status(401).json({ error: "Not authenticated!" });
+
+        const userInfo = jwt.verify(token, process.env.JWT_SECRET);
+
+        const { title, desc, img, categoryId } = req.body;
+        
+        if (typeof title !== "string" || !title.trim() || typeof desc !== "string" || !desc.trim()) {
+            return res.status(400).json({ error: "Title and content are required." });
+        }
+
+        const post = await prisma.post.create({
+            data: {
+                title: title.trim(),
+                desc,
+                img: typeof img === "string" && img ? img : null,
+                uid: userInfo.id,
+                ...(categoryId && { categoryId: Number(categoryId) }),
+            },
+        });
+        return res.status(201).json(post);
+    } catch (error) {
+        if (error.name === "JsonWebTokenError" || error.name === "TokenExpiredError") {
+            return res.status(403).json({ error: "Token is not valid." });
+        }
+        return res.status(500).json({ error: error.message });
+    }
 }
 
 export const deletePost = async (req, res) => {
